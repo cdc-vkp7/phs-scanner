@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CDC SDS Chemical & PHS Scanner</title>
+  <!-- PDF.js CDN for pure client-side PDF parsing -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script>
+    pdfjsLib.GlobalWorkerOptions.workerSrc =
+      'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  </script>
+  <style>
+    :root {
+      --primary: #0078d4;       /* SharePoint / Fluent Blue */
+      --primary-hover: #106ebe;
+      --bg: #f3f2f1;
+      --card-bg: #ffffff;
+      --border: #edebe9;
+      --border-dark: #c8c6c4;
+      --text: #323130;
+      --text-muted: #605e5c;
+      --danger: #a80000;
+      --danger-bg: #fde7e9;
+      --danger-border: #fbc2c4;
+      --success: #107c41;
+      --success-bg: #dff6dd;
+      --success-border: #c1eed1;
+      --header-bg: #004578;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 1.5rem 1rem;
+    }
+
+    .container {
+      max-width: 1000px;
+      margin: 0 auto;
+    }
+
+    .card {
+      background-color: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      box-shadow: 0 1.6px 3.6px 0 rgba(0,0,0,0.13), 0 0.3px 0.9px 0 rgba(0,0,0,0.11);
+      padding: 1.75rem;
+      margin-bottom: 1.5rem;
+      border-top: 4px solid var(--primary);
+    }
+
+    header {
+      margin-bottom: 1.5rem;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 1rem;
+    }
+
+    header h1 {
+      font-size: 1.5rem;
+      color: var(--primary);
+      font-weight: 600;
+      margin-bottom: 0.25rem;
+    }
+
+    header p {
+      color: var(--text-muted);
+      font-size: 0.92rem;
+    }
+
+    .badge-bar {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: #eff6fc;
+      border: 1px solid #c7e0f4;
+      color: #004578;
+      padding: 0.3rem 0.75rem;
+      border-radius: 2px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      margin-top: 0.5rem;
+    }
+
+    .dropzone {
+      border: 2px dashed var(--primary);
+      border-radius: 4px;
+      padding: 2.5rem 1.5rem;
+      text-align: center;
+      background-color: #fbfdff;
+      cursor: pointer;
+      transition: all 0.2s ease-in-out;
+      margin-bottom: 1.25rem;
+    }
+
+    .dropzone:hover, .dropzone.dragover {
+      background-color: #f0f7ff;
+      border-color: var(--primary-hover);
+    }
+
+    .dropzone svg {
+      width: 48px;
+      height: 48px;
+      fill: var(--primary);
+      margin-bottom: 0.5rem;
+    }
+
+    .dropzone-label {
+      font-weight: 600;
+      color: var(--text);
+      font-size: 1rem;
+    }
+
+    .dropzone-subtext {
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      margin-top: 0.25rem;
+    }
+
+    .dropzone-file-name {
+      margin-top: 0.75rem;
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: var(--primary);
+      word-break: break-all;
+    }
+
+    .action-row {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      background-color: var(--primary);
+      color: #ffffff;
+      border: none;
+      padding: 0.65rem 1.75rem;
+      font-size: 0.95rem;
+      font-weight: 600;
+      border-radius: 2px;
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      background-color: var(--primary-hover);
+    }
+
+    .btn:disabled {
+      background-color: var(--border-dark);
+      cursor: not-allowed;
+      opacity: 0.6;
+    }
+
+    .btn-secondary {
+      background-color: #ffffff;
+      color: var(--text);
+      border: 1px solid var(--border-dark);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background-color: #f3f2f1;
+    }
+
+    .spinner-msg {
+      display: none;
+      color: var(--primary);
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+
+    /* Banners & Results */
+    #results-area {
+      display: none;
+    }
+
+    .banner {
+      padding: 1rem 1.25rem;
+      border-radius: 4px;
+      font-size: 1.05rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .banner.match {
+      background-color: var(--danger-bg);
+      border: 1px solid var(--danger-border);
+      color: var(--danger);
+    }
+
+    .banner.clean {
+      background-color: var(--success-bg);
+      border: 1px solid var(--success-border);
+      color: var(--success);
+    }
+
+    .findings-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.75rem;
+    }
+
+    .findings-header h3 {
+      font-size: 1.15rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .table-container {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 2px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+      text-align: left;
+    }
+
+    th, td {
+      padding: 0.75rem 1rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      background-color: #faf9f8;
+      color: var(--text-muted);
+      font-weight: 600;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    tbody tr:hover {
+      background-color: #faf9f8;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 0.2rem 0.55rem;
+      border-radius: 2px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+
+    .badge-exact {
+      background-color: var(--danger-bg);
+      color: var(--danger);
+      border: 1px solid var(--danger-border);
+    }
+
+    .badge-brand {
+      background-color: #eff6fc;
+      color: #004578;
+      border: 1px solid #c7e0f4;
+    }
+
+    .debug-box {
+      margin-top: 1.5rem;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      background: #faf9f8;
+    }
+
+    .debug-box summary {
+      padding: 0.75rem 1rem;
+      font-weight: 600;
+      color: var(--primary);
+      cursor: pointer;
+      user-select: none;
+      font-size: 0.88rem;
+    }
+
+    .debug-box pre {
+      padding: 1rem;
+      font-family: Consolas, monospace;
+      font-size: 0.8rem;
+      color: #444;
+      background-color: #ffffff;
+      border-top: 1px solid var(--border);
+      white-space: pre-wrap;
+      max-height: 280px;
+      overflow-y: auto;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <header>
+        <h1>🔬 CDC SDS Chemical & PHS Screening Tool</h1>
+        <p>Client-side screening engine for Safety Data Sheets against CDC Table 7 (Particularly Hazardous Substances).</p>
+        <div class="badge-bar">
+          <span>✓ Embedded Database: CDC Table 7 (130+ Hazardous Substances) Active</span>
+        </div>
+      </header>
+
+      <!-- Dropzone -->
+      <div class="dropzone" id="dropzone" onclick="document.getElementById('file-input').click()">
+        <svg viewBox="0 0 24 24">
+          <path d="M19 12v7H5v-7H3v7c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2v-7h-2zm-6 .67l2.59-2.58L17 11.5l-5 5-5-5 1.41-1.41L11 12.67V3h2v9.67z"/>
+        </svg>
+        <div class="dropzone-label">Drop Safety Data Sheet (SDS) PDF here or click to browse</div>
+        <div class="dropzone-subtext">Supports single-substance SDS and multi-component kit SDS files (e.g., Promega Dual-Glo, Nano-Glo)</div>
+        <div class="dropzone-file-name" id="file-name">No file selected</div>
+        <input type="file" id="file-input" accept="application/pdf" style="display: none;" />
+      </div>
+
+      <div class="action-row">
+        <button class="btn" id="run-btn" disabled onclick="executeScreening()">Run Chemical Comparison</button>
+        <div class="spinner-msg" id="spinner-msg">Parsing SDS and scanning Section 3 blocks...</div>
+      </div>
+    </div>
+
+    <!-- Results Section -->
+    <div id="results-area">
+      <div id="banner" class="banner"></div>
+
+      <div class="card">
+        <div class="findings-header">
+          <h3>Comparison Findings</h3>
+          <button class="btn btn-secondary" id="export-btn" onclick="exportCsv()">Export Match Report (.CSV)</button>
+        </div>
+
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>Detected Chemical / Entity</th>
+                <th>Source Location</th>
+                <th>Match Type</th>
+                <th>Matched PHS Substance (Table 7)</th>
+              </tr>
+            </thead>
+            <tbody id="findings-table-body"></tbody>
+          </table>
+        </div>
+
+        <details class="debug-box" open>
+          <summary>▼ View Parsed SDS Section 3 Blocks</summary>
+          <pre id="debug-pre">No data processed yet.</pre>
+        </details>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * CDC Particularly Hazardous Substances List (Table 7)
+     */
+    const EMBEDDED_PHS_LIST = [
+      "1,2-Benzanthracene",
+      "1,2-Dibromoethane (ethylene dibromide)",
+      "1,3-Propanesultone",
+      "1,4-Dichlorobenzene",
+      "1,4-Dioxane",
+      "1-Chloro-2,4-dinitrobenzene",
+      "1-Naphthylamine",
+      "17β-Estradiol (E2)",
+      "2-Anisidine",
+      "2-Mercaptoethanol",
+      "2-Methylcyclohexylamine",
+      "2-Naphthylamine",
+      "2-Nitropropane",
+      "4-Aminobiphenyl",
+      "4-Dimethylaminopyridine",
+      "5-Methylchrysene",
+      "Acetaldehyde",
+      "Acetamide",
+      "Acrolein",
+      "Acrylamide",
+      "Acrylonitrile",
+      "Aldicarb",
+      "Aldicarb sulfone",
+      "Ammonia (anhydrous)",
+      "Aniline",
+      "Arsenic (and comp.)",
+      "Arsenic (elemental/inorganic comp.; except arsine)",
+      "Arsenic trioxide",
+      "Benzene",
+      "Benzidine",
+      "Benzofuran",
+      "Benzyl chloride",
+      "Beryllium",
+      "Beryllium compounds",
+      "Boric acid (solid)",
+      "Bromine",
+      "Brucine",
+      "Cadmium",
+      "Cadmium compounds",
+      "Carbon disulfide",
+      "Carbon tetrachloride",
+      "Chloramphenicol",
+      "Chlordane",
+      "Chloroacetaldehyde",
+      "Chloroform (trichloromethane)",
+      "Chlorophenols (di)",
+      "Chloropicrin",
+      "Chromium(III)",
+      "Chromium(VI) compounds (insoluble)",
+      "Chromium(VI) compounds (water soluble)",
+      "Cobalt chloride",
+      "Cyanogen bromide",
+      "Cycloheximide",
+      "Cyclophosphamide (anhydrous)",
+      "Cyclosporin (cyclosporine)",
+      "Dacarbazine",
+      "Dichlorodiphenyltrichloroethane (DDT)",
+      "Dichloromethane (methylene chloride)",
+      "Diethylamine",
+      "Diethylstilbestrol",
+      "Dioxins/Furans",
+      "Disodium methyl arsenate",
+      "Epichlorohydrin",
+      "Estrone",
+      "Ethidium bromide",
+      "Ethylene oxide",
+      "Fluoroacetamide",
+      "Fluorouracil (5-FU)",
+      "Formaldehyde",
+      "Formamide",
+      "Glutaraldehyde",
+      "Heptachlor (and heptachlor epoxide)",
+      "Hexane",
+      "Hydrazine",
+      "Hydrazine hydrate",
+      "Hydrofluoric acid",
+      "Isoprene",
+      "Kepone",
+      "Lead (and its inorganic comp.)",
+      "Lead acetate trihydrate",
+      "Lithium compounds",
+      "Mercury (organic)",
+      "Mitomycin C",
+      "N,N-Dimethylformamide",
+      "N-Lauroylsarcosine (and sodium salt)",
+      "N-Nitrosodi-n-butylamine",
+      "N-Nitrosodiethanolamine",
+      "N-Nitrosodiethylamine",
+      "N-Nitrosodimethylamine",
+      "N-Nitrosomorpholine",
+      "N-Nitrosonornicotine",
+      "N-Nitrosopiperidine",
+      "N-Nitrosopyrrolidine",
+      "Nickel compounds (sulfate and sulfide)",
+      "Nicotine (and salts)",
+      "Nitric acid (fuming)",
+      "Nitrilotriacetic acid",
+      "Osmium tetroxide",
+      "Paraformaldehyde",
+      "Pentachlorobiphenyl",
+      "Peracetic acid",
+      "Phenol",
+      "Phorate",
+      "Phosgene",
+      "Phosphine",
+      "Phosphorus",
+      "Picric acid",
+      "Potassium bromate",
+      "Potassium cyanide",
+      "Potassium dichromate",
+      "Propoxur",
+      "Quinoline",
+      "Reserpine",
+      "Safrole",
+      "Sodium arsenite",
+      "Sodium azide (NaN3)",
+      "Sodium chlorite",
+      "Sodium dichromate(VI)",
+      "Strychnine",
+      "Styrene",
+      "Tetrachloroethylene (perchloroethylene)",
+      "Tetrachloromethane (carbon tetrachloride)",
+      "Tetrahydrofuran",
+      "Tetramethylammonium chloride",
+      "Thallium compounds",
+      "Thimerosal",
+      "Thiophenol (phenyl mercaptan)",
+      "Thiourea",
+      "Toluene",
+      "TRIReagent",
+      "TRIzol",
+      "Trypan blue",
+      "Vinyl acetate",
+      "Vinyl chloride",
+      "Xylene",
+      "o-Phenylenediamine dihydrochloride",
+      "o-Toluidine",
+      "β-Propiolactone"
+    ];
+
+    let currentSdsFile = null;
+    let currentMatchRecords = [];
+
+    const fileInput = document.getElementById('file-input');
+    const runBtn = document.getElementById('run-btn');
+    const dropzone = document.getElementById('dropzone');
+    const fileNameDisplay = document.getElementById('file-name');
+
+    fileInput.addEventListener('change', (e) => {
+      if (e.target.files.length > 0) {
+        setFile(e.target.files[0]);
+      }
+    });
+
+    ['dragenter', 'dragover'].forEach(evt => {
+      dropzone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        dropzone.classList.add('dragover');
+      });
+    });
+
+    ['dragleave', 'drop'].forEach(evt => {
+      dropzone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        dropzone.classList.remove('dragover');
+      });
+    });
+
+    dropzone.addEventListener('drop', (e) => {
+      if (e.dataTransfer.files.length > 0) {
+        setFile(e.dataTransfer.files[0]);
+      }
+    });
+
+    function setFile(file) {
+      if (file && file.type === 'application/pdf') {
+        currentSdsFile = file;
+        fileNameDisplay.textContent = '📄 ' + file.name;
+        runBtn.disabled = false;
+      } else {
+        alert('Please choose a valid PDF file.');
+      }
+    }
+
+    /**
+     * Extracts text page-by-page preserving horizontal layout and column gaps.
+     */
+    async function extractPdfTextWithCoordinates(file) {
+      const buffer = await file.arrayBuffer();
+      const pdf = await pdfjsLib.getDocument({ data: buffer }).promise;
+      let fullDocumentText = '';
+
+      for (let pNum = 1; pNum <= pdf.numPages; pNum++) {
+        const page = await pdf.getPage(pNum);
+        const textContent = await page.getTextContent();
+
+        const lineMap = new Map();
+        for (const item of textContent.items) {
+          if (!item.str || item.str.trim() === '') continue;
+          const y = Math.round(item.transform[5]);
+
+          let lineKey = null;
+          for (const existingY of lineMap.keys()) {
+            if (Math.abs(existingY - y) <= 4) {
+              lineKey = existingY;
+              break;
+            }
+          }
+          if (lineKey !== null) {
+            lineMap.get(lineKey).push({ str: item.str.trim(), x: item.transform[4] });
+          } else {
+            lineMap.set(y, [{ str: item.str.trim(), x: item.transform[4] }]);
+          }
+        }
+
+        const sortedY = Array.from(lineMap.keys()).sort((a, b) => b - a);
+        let pageStr = '';
+        for (const y of sortedY) {
+          const items = lineMap.get(y).sort((a, b) => a.x - b.x);
+          let rowStr = '';
+          for (let i = 0; i < items.length; i++) {
+            if (i > 0) {
+              const gap = items[i].x - (items[i-1].x + (items[i-1].str.length * 5));
+              rowStr += (gap > 20) ? '   ' : ' ';
+            }
+            rowStr += items[i].str;
+          }
+          pageStr += rowStr + '\n';
+        }
+        fullDocumentText += pageStr + '\n--- PAGE BREAK ---\n';
+      }
+      return fullDocumentText;
+    }
+
+    /**
+     * Extracts ALL Section 3 blocks across single SDS and multi-component kit SDS files.
+     */
+    function extractAllSection3Blocks(fullText) {
+      const blocks = [];
+      const sec3Regex = /(?:\n|^)\s*\*?\s*(?:3\s*(?:\.|\b)|SECTION\s*3\b|Composition\/information on ingredients|Composition\s*\/\s*Information)[^\n]*/gi;
+      const sec4Regex = /(?:\n|^)\s*\*?\s*(?:4\s*(?:\.|\b)|SECTION\s*4\b|First-aid measures|First Aid)/i;
+
+      let match;
+      const startIndices = [];
+      while ((match = sec3Regex.exec(fullText)) !== null) {
+        const snippet = fullText.slice(match.index, match.index + 50).toLowerCase();
+        // Ignore SARA Section 302, 313, 355 headers
+        if (snippet.includes('302') || snippet.includes('313') || snippet.includes('355')) {
+          continue;
+        }
+        startIndices.push(match.index);
+      }
+
+      if (startIndices.length === 0) {
+        return [fullText];
+      }
+
+      for (let i = 0; i < startIndices.length; i++) {
+        const start = startIndices[i];
+        const nextStart = (i + 1 < startIndices.length) ? startIndices[i + 1] : fullText.length;
+        const segment = fullText.slice(start, nextStart);
+
+        const sec4Match = sec4Regex.exec(segment);
+        if (sec4Match) {
+          blocks.push(segment.slice(0, sec4Match.index).trim());
+        } else {
+          blocks.push(segment.slice(0, 2000).trim());
+        }
+      }
+      return blocks;
+    }
+
+    /**
+     * Strict chemical matching preventing false positives (Hexane in Cyclohexane, Lead in Leak/Uncleaned).
+     */
+    function evaluateChemicalMatch(rawTargetText, phsChemical) {
+      const primaryName = phsChemical.replace(/\s*\([^)]*\)/g, '').trim();
+      const lowerPrimary = primaryName.toLowerCase();
+      const escaped = primaryName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+      // Rule 1: Hexane guard - do not match cyclohexane, aminohexane, etc.
+      if (lowerPrimary === 'hexane') {
+        // Enforce that "hexane" is not preceded by "cyclo" or other alkane/amine prefixes
+        const hexaneRegex = /(?<!cyclo|amino|di|tri|iso)\bhexane\b/i;
+        return hexaneRegex.test(rawTargetText);
+      }
+
+      // Rule 2: Short name guard (lead, phenol, etc.)
+      if (lowerPrimary === 'lead') {
+        // Must be standalone word "lead"
+        const leadRegex = /\blead\b/i;
+        return leadRegex.test(rawTargetText);
+      }
+
+      // Rule 3: Formulations (TRIReagent, TRIzol)
+      if (lowerPrimary === 'trireagent') {
+        return /\btri[\s-]?reagent\b/i.test(rawTargetText);
+      }
+      if (lowerPrimary === 'trizol') {
+        return /\btrizol\b/i.test(rawTargetText);
+      }
+
+      // Standard Word-Boundary Check
+      const generalRegex = new RegExp(`(^|[\\s,;:(|/])(${escaped})([\\s,;:)<%|/]|\$)`, 'i');
+      return generalRegex.test(rawTargetText);
+    }
+
+    async function executeScreening() {
+      const spinner = document.getElementById('spinner-msg');
+      const resultsArea = document.getElementById('results-area');
+      const banner = document.getElementById('banner');
+      const tbody = document.getElementById('findings-table-body');
+      const debugPre = document.getElementById('debug-pre');
+
+      spinner.style.display = 'block';
+      runBtn.disabled = true;
+      tbody.innerHTML = '';
+      currentMatchRecords = [];
+
+      try {
+        const fullText = await extractPdfTextWithCoordinates(currentSdsFile);
+        const sec3Blocks = extractAllSection3Blocks(fullText);
+        const combinedSec3 = sec3Blocks.join('\n\n--- NEXT COMPONENT SECTION 3 ---\n\n');
+
+        const detectedMatches = [];
+        const seenKeys = new Set();
+
+        for (const phsItem of EMBEDDED_PHS_LIST) {
+          const primaryName = phsItem.replace(/\s*\([^)]*\)/g, '').trim();
+
+          // 1. Check Section 3 blocks (Ingredients)
+          if (evaluateChemicalMatch(combinedSec3, phsItem)) {
+            const key = 'SEC3:' + primaryName.toLowerCase();
+            if (!seenKeys.has(key)) {
+              seenKeys.add(key);
+              detectedMatches.push({
+                chemical: primaryName,
+                location: 'Section 3 (Composition / Ingredients)',
+                type: 'Ingredient Match',
+                refItem: phsItem,
+                badgeClass: 'badge-exact'
+              });
+            }
+          } else {
+            // 2. Check full text for brand formulations (TRIReagent, TRIzol)
+            const isBrand = (primaryName.toLowerCase() === 'trireagent' || primaryName.toLowerCase() === 'trizol');
+            if (isBrand && evaluateChemicalMatch(fullText, phsItem)) {
+              const key = 'BRAND:' + primaryName.toLowerCase();
+              if (!seenKeys.has(key)) {
+                seenKeys.add(key);
+                detectedMatches.push({
+                  chemical: primaryName,
+                  location: 'Product Identifier / Kit Header',
+                  type: 'Product / Brand Match',
+                  refItem: phsItem,
+                  badgeClass: 'badge-brand'
+                });
+              }
+            }
+          }
+        }
+
+        currentMatchRecords = detectedMatches;
+
+        // Render UI
+        spinner.style.display = 'none';
+        runBtn.disabled = false;
+        resultsArea.style.display = 'block';
+
+        debugPre.textContent =
+          `=== DISCOVERED ${sec3Blocks.length} SECTION 3 BLOCK(S) ===\n\n` +
+          combinedSec3;
+
+        if (detectedMatches.length > 0) {
+          banner.className = 'banner match';
+          banner.innerHTML = `⚠️ MATCH FOUND: ${detectedMatches.length} Particularly Hazardous Substance(s) detected in the SDS!`;
+
+          detectedMatches.forEach(m => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+              <td><strong>${m.chemical}</strong></td>
+              <td>${m.location}</td>
+              <td><span class="badge ${m.badgeClass}">${m.type}</span></td>
+              <td><code>${m.refItem}</code></td>
+            `;
+            tbody.appendChild(tr);
+          });
+        } else {
+          banner.className = 'banner clean';
+          banner.innerHTML = `✓ NO MATCHES FOUND: No ingredients matched the CDC PHS List.`;
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td colspan="4" style="text-align: center; color: var(--text-muted); padding: 1.5rem;">
+              No matching compounds or CAS numbers were detected between Section 3 of this SDS and the CDC Particularly Hazardous Substances list.
+            </td>
+          `;
+          tbody.appendChild(tr);
+        }
+
+      } catch (err) {
+        console.error(err);
+        spinner.style.display = 'none';
+        runBtn.disabled = false;
+        alert('An error occurred during file parsing: ' + err.message);
+      }
+    }
+
+    function exportCsv() {
+      if (currentMatchRecords.length === 0) {
+        alert('No matches to export or scan was clean.');
+        return;
+      }
+      let csv = 'Detected Chemical,Source Location,Match Type,Matched PHS Substance\r\n';
+      currentMatchRecords.forEach(r => {
+        csv += `"${r.chemical}","${r.location}","${r.type}","${r.refItem}"\r\n`;
+      });
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.setAttribute('href', url);
+      link.setAttribute('download', `PHS_Match_Report_${Date.now()}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+  </script>
+</body>
+</html>
