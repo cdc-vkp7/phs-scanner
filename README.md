@@ -5,15 +5,10 @@ The application code is fully self-contained in ***index.html*** and runs fine w
 ## Sharepoint
 ### 🔗 LINK
 The simplest solution is to just create a link in Sharepoint that opens the Github Pages URL in a new window:
+Download [href.html](https://raw.githubusercontent.com/cdc-vkp7/phs-scanner/refs/heads/main/href.html) (right-click 'Save Link As…') 
 
-``` html
-  <a href="https://cdc-vkp7.github.io/phs-scanner/" target="_blank"/>CDC SDS Chemical & PHS Screening</a>
-
-```
 ### ⚠️ Direct Embedding Issue
 Attempting to embed the ***index.html*** directly into Sharepoint, with (1.9MB) and without (22.4kB) the full JavaScript copied into the HTML did not function as intended.
 
-### 🪟 IFRAME
-You can load the application sandboxed inside an &lt;iframe&gt;.download [iframe.html](https://raw.githubusercontent.com/cdc-vkp7/phs-scanner/refs/heads/main/iframe.html) (right-click 'Save Link As…') and use it as a template or embed it directly by uploading it (will open at 100% x 100%).
-
-If you need to embed the application ***within the layout of the page***, you can copy the iframe from the download or [here](https://github.com/cdc-vkp7/phs-scanner/blob/main/iframe.html) and paste it into the layout html at the correct location. That should be all that is necessary, but the height and width are adjustable if the defaults aren't working for some reason.
+### ⚠️ IFRAME Issue
+Attempting to upload the ***iframe.html*** did not work as intended, the ifrane was blocked by Sharepoint.
